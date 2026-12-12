@@ -172,6 +172,7 @@ public class SimpleSkills extends JavaPlugin implements Listener {
     private void addXp(Player p, Skill s, double amount) {
         Data d = data(p.getUniqueId());
         int max = getConfig().getInt("max-level", 10);
+        amount *= getConfig().getDouble("xp-rate." + s.name().toLowerCase(), 1.0);
         if (d.lvl(s) >= max || amount <= 0) return;
         dirty = true;
         double xp = d.xp(s) + amount;

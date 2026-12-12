@@ -1,4 +1,12 @@
 max-level: 10
+# Pengali XP global per skill: gampang buat nyetel cepet/lambat tanpa edit satu-satu
+# (2.0 = 2x lebih cepet, 0.5 = 2x lebih lama)
+xp-rate:
+  sword: 1.0
+  archer: 1.0
+  defense: 1.0
+  fishing: 1.0
+
 # XP buat naik ke level L = xp-multiplier * (L - 2)^2 + xp-base  (rumus AuraSkills)
 xp-multiplier: 100
 xp-base: 100
@@ -18,13 +26,13 @@ xp:
   pvp-multiplier: 0.25  # XP dari lawan player dikali ini (anti farm alt/temen)
   spawner-multiplier: 0.5  # mob dari spawner XP-nya dikali ini
 
-# XP fishing per tangkapan (sama kayak AuraSkills)
+# XP fishing per tangkapan (diturunin dari AuraSkills karena max lvl cuma 10)
 fishing-xp:
-  COD: 25
-  SALMON: 60
-  PUFFERFISH: 115
-  TROPICAL_FISH: 750
-  TREASURE: 1000
+  COD: 15
+  SALMON: 35
+  PUFFERFISH: 70
+  TROPICAL_FISH: 100
+  TREASURE: 150
   JUNK: 0
 
 bonus-per-level:     # dihitung (level - 1) * nilai
