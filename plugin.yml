@@ -1,0 +1,14 @@
+name: SimpleSkills
+main: com.custom.skills.SimpleSkills
+version: 1.0
+api-version: '1.21'
+commands:
+  skills:
+    description: Lihat skill
+    aliases: [skill]
+  skilltop:
+    description: Top 10 skill
+    aliases: [skillstop]
+permissions:
+  simpleskills.admin:
+    default: op

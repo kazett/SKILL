@@ -1,0 +1,138 @@
+max-level: 10
+# XP buat naik ke level L = xp-multiplier * (L - 2)^2 + xp-base  (rumus AuraSkills)
+xp-multiplier: 100
+xp-base: 100
+mana:
+  base: 20                # max mana awal (fishing lvl 1)
+  max: 100                # max mana di fishing lvl 10 (naik rata tiap level)
+  regen-per-second: 0.5
+
+mana-bar: true          # tampilin mana permanen di action bar (update tiap 1 detik)
+all-max-bonus-health: 10   # semua skill lvl max -> max darah +10 (= +5 heart, 20 -> 30)
+
+ready-seconds: 5      # sword: waktu "siap" setelah right click, tinggal pukul target
+
+xp:
+  defense-mob: 1.0      # XP per damage dari mob (damage asli sebelum armor)
+  defense-player: 2.0   # XP per damage dari player
+  pvp-multiplier: 0.25  # XP dari lawan player dikali ini (anti farm alt/temen)
+  spawner-multiplier: 0.5  # mob dari spawner XP-nya dikali ini
+
+# XP fishing per tangkapan (sama kayak AuraSkills)
+fishing-xp:
+  COD: 25
+  SALMON: 60
+  PUFFERFISH: 115
+  TROPICAL_FISH: 750
+  TREASURE: 1000
+  JUNK: 0
+
+bonus-per-level:     # dihitung (level - 1) * nilai
+  sword-damage: 0.01       # +1% damage sword / lvl
+  archer-damage: 0.01      # +1% damage panah / lvl
+  archer-toughness: 0.1    # armor toughness / lvl
+  defense-toughness: 0.2   # armor toughness / lvl
+  fishing-luck: 0.2        # luck / lvl
+
+# Strength 2 (detik) | cost = mana yang kepake
+sword-ability:
+  7:  {duration: 10, cooldown: 120, cost: 20}
+  8:  {duration: 12, cooldown: 100, cost: 25}
+  9:  {duration: 13, cooldown: 80, cost: 30}
+  10: {duration: 15, cooldown: 70, cost: 35}
+
+# Resistance 2 pas hati di bawah trigger-hearts
+defense-ability:
+  trigger-hearts: 5
+  7:  {duration: 5, cooldown: 120, cost: 15}
+  8:  {duration: 6, cooldown: 100, cost: 20}
+  9:  {duration: 7, cooldown: 80, cost: 25}
+  10: {duration: 8, cooldown: 80, cost: 30}
+
+# XP per kill (sama kayak AuraSkills; dipakai Sword & Archer). Nama = EntityType huruf besar.
+mob-xp:
+  DEFAULT: 1.0
+  PLAYER: 50.0
+  BAT: 1.0
+  CAT: 1.0
+  CHICKEN: 1.0
+  COD: 1.0
+  COW: 2.0
+  DONKEY: 2.0
+  FOX: 3.0
+  GIANT: 10.0
+  HORSE: 2.0
+  MOOSHROOM: 2.0
+  MULE: 2.0
+  OCELOT: 1.0
+  PARROT: 1.0
+  PIG: 2.0
+  RABBIT: 1.0
+  SALMON: 1.0
+  SHEEP: 2.0
+  SKELETON_HORSE: 3.0
+  SNOW_GOLEM: 3.0
+  SQUID: 2.0
+  STRIDER: 3.0
+  TROPICAL_FISH: 1.0
+  TURTLE: 2.0
+  VILLAGER: 2.0
+  WANDERING_TRADER: 2.0
+  BEE: 3.0
+  CAVE_SPIDER: 5.0
+  DOLPHIN: 3.0
+  ENDERMAN: 7.0
+  IRON_GOLEM: 17.0
+  LLAMA: 4.0
+  PIGLIN: 5.0
+  PANDA: 5.0
+  POLAR_BEAR: 7.0
+  PUFFERFISH: 1.0
+  SPIDER: 5.0
+  WOLF: 4.0
+  ZOMBIFIED_PIGLIN: 4.0
+  BLAZE: 10.0
+  CREEPER: 10.0
+  DROWNED: 7.0
+  ELDER_GUARDIAN: 100.0
+  ENDERMITE: 5.0
+  EVOKER: 15.0
+  GHAST: 17.0
+  GUARDIAN: 10.0
+  HOGLIN: 12.0
+  HUSK: 7.0
+  ILLUSIONER: 17.0
+  MAGMA_CUBE: 12.0
+  PHANTOM: 10.0
+  PIGLIN_BRUTE: 35.0
+  PILLAGER: 10.0
+  RAVAGER: 100.0
+  SHULKER: 15.0
+  SILVERFISH: 5.0
+  SKELETON: 7.0
+  SLIME: 5.0
+  STRAY: 8.0
+  VEX: 10.0
+  VINDICATOR: 10.0
+  WITCH: 9.0
+  WITHER_SKELETON: 17.0
+  ZOGLIN: 12.0
+  ZOMBIE: 7.0
+  ZOMBIE_VILLAGER: 7.0
+  ENDER_DRAGON: 7000.0
+  WITHER: 7000.0
+  AXOLOTL: 3.5
+  GLOW_SQUID: 2.5
+  GOAT: 3.0
+  ALLAY: 0.2
+  FROG: 2.0
+  TADPOLE: 1.2
+  WARDEN: 1000.0
+  ARMADILLO: 3.0
+  BOGGED: 9.0
+  BREEZE: 15.0
+  CAMEL: 2.0
+  CAMEL_HUSK: 2.0
+  NAUTILUS: 5.0
+  PARCHED: 8.0
+  ZOMBIE_NAUTILUS: 7.0
