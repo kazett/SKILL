@@ -453,6 +453,16 @@ public class SimpleSkills extends JavaPlugin implements Listener {
         addXp(p, Skill.FISHING, getConfig().getDouble("fishing-xp." + key, 0));
     }
 
+    // petir visual pas player mati (ga ada damage/api)
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(PlayerDeathEvent e) {
+        var c = getConfig();
+        if (!c.getBoolean("death-lightning.enabled", true)) return;
+        Player dead = e.getEntity();
+        if (c.getBoolean("death-lightning.pvp-only", true) && dead.getKiller() == null) return;
+        dead.getWorld().strikeLightningEffect(dead.getLocation());
+    }
+
     // ---------- command ----------
     private final Map<String, List<String>> topCache = new HashMap<>();
     private long topCacheTime = 0;

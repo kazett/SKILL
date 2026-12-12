@@ -15,6 +15,10 @@ mana:
   max: 100                # max mana di fishing lvl 10 (naik rata tiap level)
   regen-per-second: 0.5
 
+death-lightning:
+  enabled: true         # petir visual pas player mati (ga ada damage/api)
+  pvp-only: true        # true = cuma kalau dibunuh player, false = semua kematian
+
 mana-bar: true          # tampilin mana permanen di action bar (update tiap 1 detik)
 all-max-bonus-health: 10   # semua skill lvl max -> max darah +10 (= +5 heart, 20 -> 30)
 
