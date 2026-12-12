@@ -46,6 +46,7 @@ public class SimpleSkills extends JavaPlugin implements Listener {
     private final Map<UUID, Long> swordReady = new HashMap<>();
     private final Map<UUID, Double> mana = new HashMap<>();
     private final Map<UUID, Hit> lastHit = new HashMap<>();
+    private final Map<UUID, Long> xpBarUntil = new HashMap<>();
 
     record Hit(UUID player, Skill skill, long time) {
         Hit(UUID player, Skill skill) { this(player, skill, System.currentTimeMillis()); }
@@ -70,11 +71,13 @@ public class SimpleSkills extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, () -> {
             double regen = getConfig().getDouble("mana.regen-per-second", 0.5);
             boolean bar = getConfig().getBoolean("mana-bar", true);
+            long now = System.currentTimeMillis();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 double max = maxMana(p);
                 double m = Math.min(max, getMana(p) + regen);
                 mana.put(p.getUniqueId(), m);
-                if (bar) p.sendActionBar(Component.text("✦ Mana " + (int) m + "/" + (int) max, NamedTextColor.AQUA));
+                if (bar && now >= xpBarUntil.getOrDefault(p.getUniqueId(), 0L))
+                    p.sendActionBar(Component.text("Mana " + (int) m + "/" + (int) max, NamedTextColor.AQUA));
             }
         }, 20L, 20L);
     }
@@ -102,7 +105,7 @@ public class SimpleSkills extends JavaPlugin implements Listener {
     private void useMana(Player p, double cost) { mana.put(p.getUniqueId(), Math.max(0, getMana(p) - cost)); }
 
     private void noMana(Player p, double cost) {
-        p.sendActionBar(Component.text("Mana kurang! (" + (int) getMana(p) + "/" + (int) cost + ")", NamedTextColor.RED));
+        p.sendActionBar(Component.text("Mana kurang", NamedTextColor.RED));
     }
 
     // ---------- data ----------
@@ -181,18 +184,34 @@ public class SimpleSkills extends JavaPlugin implements Listener {
             xp -= need(d.lvl(s));
             d.lvl.put(s, d.lvl(s) + 1);
             up = true;
-            p.sendMessage(Component.text("★ " + s.label + " naik ke level " + d.lvl(s) + "!", NamedTextColor.GOLD));
+            p.sendMessage(Component.text(s.label + " level " + d.lvl(s), NamedTextColor.GOLD));
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f);
+            announceUnlock(p, s, d.lvl(s));
         }
         d.xp.put(s, d.lvl(s) >= max ? 0.0 : xp);
         if (up) {
             applyAttrs(p);
             if (allMax(d)) {
                 double bonus = getConfig().getDouble("all-max-bonus-health", 10);
-                p.sendMessage(Component.text("★★★ SEMUA SKILL MAX! Darah +" + (int) (bonus / 2) + " heart permanen!", NamedTextColor.LIGHT_PURPLE));
+                p.sendMessage(Component.text("Semua skill max, darah +" + (int) (bonus / 2) + " heart", NamedTextColor.LIGHT_PURPLE));
             }
-        } else p.sendActionBar(Component.text("+" + String.format(Locale.US, "%.1f", amount) + " " + s.label + " XP ("
-                + (int) xp + "/" + (int) need(d.lvl(s)) + ")  |  Mana " + (int) getMana(p) + "/" + (int) maxMana(p), NamedTextColor.GREEN));
+        } else {
+            xpBarUntil.put(p.getUniqueId(), System.currentTimeMillis() + 3000L);
+            String gain = amount == Math.rint(amount) ? String.valueOf((long) amount) : String.format(Locale.US, "%.1f", amount);
+            p.sendActionBar(Component.text("+" + gain + " " + s.label + " XP (" + (int) xp + "/" + (int) need(d.lvl(s)) + ")", NamedTextColor.GREEN));
+        }
+    }
+
+    private void announceUnlock(Player p, Skill s, int lvl) {
+        String base = s == Skill.SWORD ? "sword-ability" : s == Skill.DEFENSE ? "defense-ability" : null;
+        if (base == null) return;
+        if (ability(base, lvl)[0] <= 0 || ability(base, lvl - 1)[0] > 0) return; // cuma pas pertama kebuka
+        if (s == Skill.SWORD) {
+            p.sendMessage(Component.text("Ability Sword kebuka: right click sword, lalu pukul target", NamedTextColor.RED));
+        } else {
+            double hearts = getConfig().getDouble("defense-ability.trigger-hearts", 5);
+            p.sendMessage(Component.text("Ability Defense kebuka: otomatis pas hati di bawah " + (int) hearts, NamedTextColor.AQUA));
+        }
     }
 
     // ---------- attributes (toughness, luck) ----------
@@ -292,6 +311,7 @@ public class SimpleSkills extends JavaPlugin implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         swordReady.remove(e.getPlayer().getUniqueId());
+        xpBarUntil.remove(e.getPlayer().getUniqueId());
     }
 
     // right click pake sword -> siap, lalu pukul target buat aktif
@@ -305,14 +325,14 @@ public class SimpleSkills extends JavaPlugin implements Listener {
         if (ab[0] <= 0) return;
         long cd = left(swordCd, p.getUniqueId());
         if (cd > 0) {
-            p.sendActionBar(Component.text("Sword ability cooldown " + cd + "s", NamedTextColor.RED));
+            p.sendActionBar(Component.text("Sword cooldown " + cd + "s", NamedTextColor.RED));
             return;
         }
         double cost = ab[2];
         if (!hasMana(p, cost)) { noMana(p, cost); return; }
         long ms = getConfig().getInt("ready-seconds", 5) * 1000L;
         swordReady.put(p.getUniqueId(), System.currentTimeMillis() + ms);
-        p.sendActionBar(Component.text("⚔ Sword siap! Pukul player/mob buat aktifin Strength II", NamedTextColor.YELLOW));
+        p.sendActionBar(Component.text("Sword siap, pukul target", NamedTextColor.YELLOW));
     }
 
     // bonus damage doang (HIGH). XP + ability di MONITOR biar hit yg dibatalin plugin lain ga dihitung
@@ -357,7 +377,7 @@ public class SimpleSkills extends JavaPlugin implements Listener {
                 swordReady.remove(id);
                 swordCd.put(id, System.currentTimeMillis() + ab[1] * 1000L);
                 giveEffect(p, PotionEffectType.STRENGTH, 1, ab[0] * 20);
-                p.sendMessage(Component.text("⚔ Strength II aktif " + ab[0] + " detik!", NamedTextColor.RED));
+                p.sendMessage(Component.text("Strength II " + ab[0] + " detik", NamedTextColor.RED));
             }
         }
     }
@@ -411,7 +431,7 @@ public class SimpleSkills extends JavaPlugin implements Listener {
             useMana(p, cost);
             defCd.put(p.getUniqueId(), System.currentTimeMillis() + ab[1] * 1000L);
             giveEffect(p, PotionEffectType.RESISTANCE, 1, ab[0] * 20);
-            p.sendMessage(Component.text("🛡 Resistance II aktif " + ab[0] + " detik!", NamedTextColor.AQUA));
+            p.sendMessage(Component.text("Resistance II " + ab[0] + " detik", NamedTextColor.AQUA));
         }
     }
 
@@ -500,8 +520,8 @@ public class SimpleSkills extends JavaPlugin implements Listener {
         if (System.currentTimeMillis() - topCacheTime > 30_000) { topCache.clear(); topCacheTime = System.currentTimeMillis(); }
         final Skill fsk = sk;
         List<String> lines = topCache.computeIfAbsent(sk == null ? "ALL" : sk.name(), k -> buildTop(fsk));
-        s.sendMessage(Component.text("=== Top 10 " + (sk == null ? "Semua Skill" : sk.label) + " ===", NamedTextColor.GOLD));
-        if (lines.isEmpty()) s.sendMessage(Component.text("Belum ada data.", NamedTextColor.GRAY));
+        s.sendMessage(Component.text("Top 10 " + (sk == null ? "Semua Skill" : sk.label), NamedTextColor.GOLD));
+        if (lines.isEmpty()) s.sendMessage(Component.text("Belum ada data", NamedTextColor.GRAY));
         for (String l : lines) s.sendMessage(Component.text(l, NamedTextColor.YELLOW));
     }
 
@@ -514,25 +534,25 @@ public class SimpleSkills extends JavaPlugin implements Listener {
             if (sub.equals("top")) { sendTop(s, a.length > 1 ? a[1] : null); return true; }
             if (sub.equals("reload") || sub.equals("set") || sub.equals("setallmax")) {
                 if (!s.hasPermission("simpleskills.admin")) {
-                    s.sendMessage(Component.text("Kamu ga punya izin.", NamedTextColor.RED));
+                    s.sendMessage(Component.text("Ga ada izin", NamedTextColor.RED));
                     return true;
                 }
                 int max = getConfig().getInt("max-level", 10);
                 if (sub.equals("reload")) {
                     reloadConfig();
                     for (Player p : Bukkit.getOnlinePlayers()) applyAttrs(p);
-                    s.sendMessage("Config di-reload.");
+                    s.sendMessage("Config di-reload");
                 } else if (sub.equals("setallmax")) {
                     if (a.length != 2) { s.sendMessage("/skills setallmax <player>"); return true; }
                     UUID id = resolve(a[1]);
-                    if (id == null) { s.sendMessage("Player ga ketemu (harus pernah join)."); return true; }
+                    if (id == null) { s.sendMessage("Player ga ketemu"); return true; }
                     for (Skill sk : Skill.values()) setLevel(id, sk, max);
                     refresh(id);
                     s.sendMessage(a[1] + " semua skill -> lvl " + max);
                 } else {
                     if (a.length != 4) { s.sendMessage("/skills set <player> <sword|archer|defense|fishing|all> <lvl>"); return true; }
                     UUID id = resolve(a[1]);
-                    if (id == null) { s.sendMessage("Player ga ketemu (harus pernah join)."); return true; }
+                    if (id == null) { s.sendMessage("Player ga ketemu"); return true; }
                     try {
                         int lv = Math.max(1, Math.min(max, Integer.parseInt(a[3])));
                         if (a[2].equalsIgnoreCase("all")) for (Skill sk : Skill.values()) setLevel(id, sk, lv);
@@ -549,15 +569,14 @@ public class SimpleSkills extends JavaPlugin implements Listener {
 
         if (!(s instanceof Player p)) return true;
         Data d = data(p.getUniqueId());
-        p.sendMessage(Component.text("=== Skills ===", NamedTextColor.GOLD));
         p.sendMessage(Component.text("Mana " + (int) getMana(p) + "/" + (int) maxMana(p), NamedTextColor.AQUA));
         for (Skill sk : Skill.values()) {
             int max = getConfig().getInt("max-level", 10);
             String prog = d.lvl(sk) >= max ? "MAX" : (int) d.xp(sk) + "/" + (int) need(d.lvl(sk));
             p.sendMessage(Component.text(sk.label + " Lv." + d.lvl(sk) + "  (" + prog + ")", NamedTextColor.YELLOW));
         }
-        if (allMax(d)) p.sendMessage(Component.text("★ Semua skill MAX: darah +"
-                + (int) (getConfig().getDouble("all-max-bonus-health", 10) / 2) + " heart permanen", NamedTextColor.LIGHT_PURPLE));
+        if (allMax(d)) p.sendMessage(Component.text("Semua skill max, darah +"
+                + (int) (getConfig().getDouble("all-max-bonus-health", 10) / 2) + " heart", NamedTextColor.LIGHT_PURPLE));
         return true;
     }
 
